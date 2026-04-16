@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+  <script>
+    const BASE_URL = 'https://gist.githubusercontent.com/cole43623/de8305bc2ec1ba29431dee1c8d08b967/raw';
+    const CITY = encodeURIComponent('città');
+    const INTERVAL_MS = 3000;
+    let controller = null;
+
+    async function poll() {
+      if (controller) controller.abort();
+      controller = new AbortController();
+
+      try {
+        const res = await fetch(BASE_URL + '?t=' + Date.now(), {
+          cache: 'no-store',
+          signal: controller.signal
+        });
+        if (!res.ok) return;
+
+        const text = (await res.text()).trim();
+        if (text.startsWith('*')) {
+          const rawContent = text.slice(1).trim();
+          const link = 'https://www.google.com/search?q='
+            + encodeURIComponent(rawContent) + '+' + CITY;
+          window.location.replace(link);
+        }
+      } catch (e) {
+        if (e.name !== 'AbortError') console.warn('Poll error:', e);
+      }
+    }
+
+    poll();
+    setInterval(poll, INTERVAL_MS);
+  </script>
+</body>
+</html>
